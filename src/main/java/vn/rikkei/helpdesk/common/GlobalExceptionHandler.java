@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import vn.rikkei.helpdesk.ai.AiBadOutputException;
+import vn.rikkei.helpdesk.ai.AiUnavailableException;
 
 /** Xử lý lỗi tập trung: mọi lỗi trả về đúng định dạng ApiError. */
 @RestControllerAdvice
@@ -63,6 +65,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiError> handleBusiness(BusinessException ex, HttpServletRequest req) {
         return build(ex.getStatus(), ex.getCode(), ex.getMessage(), req, List.of());
+    }
+
+    @ExceptionHandler(AiBadOutputException.class)
+    public ResponseEntity<ApiError> handleAiBadOutput(AiBadOutputException ex, HttpServletRequest req) {
+        log.warn("Lỗi đầu ra AI tại {}: {}", req.getRequestURI(), ex.getMessage());
+        return build(HttpStatus.BAD_GATEWAY, "AI_BAD_OUTPUT", "AI trả kết quả không hợp lệ", req, List.of());
+    }
+
+    @ExceptionHandler(AiUnavailableException.class)
+    public ResponseEntity<ApiError> handleAiUnavailable(AiUnavailableException ex, HttpServletRequest req) {
+        log.warn("Dịch vụ AI không khả dụng tại {}", req.getRequestURI());
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "AI_UNAVAILABLE", "Dịch vụ AI tạm thời không phản hồi", req, List.of());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
